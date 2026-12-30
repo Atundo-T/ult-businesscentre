@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CYBER CAFE - POS & M-Pesa System</title>
+<link rel="stylesheet" href="cyber-styles.css"/>
+</head>
+<body>
+
+<div class="firebase-err" id="firebase-err"></div>
+<div class="sync-status" id="sync-status">🔄 Syncing...</div>
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen" class="screen active">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="icon">💻</div>
+      <h1>CYBER CAFE</h1>
+      <p>POS & M-Pesa System</p>
+    </div>
+    <div id="signup-fields" style="display:none;">
+<div class="form-group"><label for="signup-name">Username</label><input type="text" id="signup-name" maxlength="30"/></div>
+<div class="form-group"><label for="signup-role">Role</label><select id="signup-role"><option>Staff</option><option>Operations Manager</option></select></div>
+</div>
+<div class="form-group">
+<label for="login-email">Email</label>
+<input type="email" id="login-email" placeholder="you@example.com" autocomplete="username"/>
+</div>
+<div class="form-group">
+<label>Password</label>
+<input type="password" id="login-pass" autocomplete="current-password" placeholder="Enter password" onkeydown="if(event.key==='Enter')submitLogin()"/>
+</div>
+<button class="login-btn" id="login-btn" onclick="submitLogin()">Sign In</button>
+<div class="login-err" id="login-err" role="status"></div>
+<button type="button" id="forgot-link" onclick="forgotPassword()" style="display:block;margin:8px auto;background:none;border:none;color:inherit;cursor:pointer;">Forgot password?</button>
+<button type="button" id="mode-link" onclick="toggleSignup()" style="display:block;margin:8px auto;background:none;border:none;color:inherit;cursor:pointer;">Create an account</button>
+
+  </div>
+</div>
+
+<!-- APP SCREEN -->
+<div id="app-screen" class="screen">
+  <div class="app-bar">
+    <div class="app-bar-left">
+      <div class="av" id="av-initials">WI</div>
+      <div class="user-info">
+        <div class="uname" id="bar-name">Winnie</div>
+        <div class="urole" id="bar-role">Staff</div>
+        <div class="udate" id="bar-date"></div>
+      </div>
+    </div>
+    <button class="logout-btn" onclick="doLogout()">Sign out</button>
+  </div>
+
+  <div class="app-body">
+
+    <!-- ====== STAFF SECTION ====== -->
+    <div id="staff-section">
+      <div class="section-title">📝 Record Amount Received</div>
+      <div>
+        <button class="cat-tab active" onclick="switchStaffTab('cyber',this)"><span class="tab-icon">🖥️</span>Cyber</button>
+        <button class="cat-tab" onclick="switchStaffTab('fifa',this)"><span class="tab-icon">⚽</span>FIFA</button>
+        <button class="cat-tab" onclick="switchStaffTab('gta',this)"><span class="tab-icon">🎮</span>GTA</button>
+        <button class="cat-tab" onclick="switchStaffTab('mpesa',this)"><span class="tab-icon">📱</span>M-Pesa</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-cyber">
+        <div class="input-row"><label>💵 Cash:</label><input type="number" id="cyber-cash" placeholder="0" min="0" step="100"/></div>
+        <div class="input-row"><label>📲 Till:</label><input type="number" id="cyber-till" placeholder="0" min="0" step="100"/></div>
+        <button class="record-btn" onclick="recordAmount('Cyber')">✓ Record Cyber Amount</button>
+        <table class="sales-table">
+          <thead><tr><th>Cash</th><th>Till</th><th>Total</th><th>Time</th></tr></thead>
+          <tbody id="log-cyber"><tr><td colspan="4" class="empty-box">No records yet</td></tr></tbody>
+        </table>
+      </div>
+      <div class="tab-panel" id="tab-fifa">
+        <div class="input-row"><label>💵 Cash:</label><input type="number" id="fifa-cash" placeholder="0" min="0" step="100"/></div>
+        <div class="input-row"><label>📲 Till:</label><input type="number" id="fifa-till" placeholder="0" min="0" step="100"/></div>
+        <button class="record-btn" onclick="recordAmount('FIFA')">✓ Record FIFA Amount</button>
+        <table class="sales-table">
+          <thead><tr><th>Cash</th><th>Till</th><th>Total</th><th>Time</th></tr></thead>
+          <tbody id="log-fifa"><tr><td colspan="4" class="empty-box">No records yet</td></tr></tbody>
+        </table>
+      </div>
+      <div class="tab-panel" id="tab-gta">
+        <div class="input-row"><label>💵 Cash:</label><input type="number" id="gta-cash" placeholder="0" min="0" step="100"/></div>
+        <div class="input-row"><label>📲 Till:</label><input type="number" id="gta-till" placeholder="0" min="0" step="100"/></div>
+        <button class="record-btn" onclick="recordAmount('GTA')">✓ Record GTA Amount</button>
+        <table class="sales-table">
+          <thead><tr><th>Cash</th><th>Till</th><th>Total</th><th>Time</th></tr></thead>
+          <tbody id="log-gta"><tr><td colspan="4" class="empty-box">No records yet</td></tr></tbody>
+        </table>
+      </div>
+      <div class="tab-panel" id="tab-mpesa">
+        <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px;margin-bottom:16px;">
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px;">
+            <div style="background:#fff;border:1px solid #e5e7eb;border-radius:6px;padding:10px;text-align:center;">
+              <div style="font-size:10px;font-weight:600;color:#6b7280;text-transform:uppercase;margin-bottom:4px;">Float</div>
+              <div style="font-size:16px;font-weight:700;color:#111;" id="staff-mpesa-float">5</div>
+            </div>
+            <div style="background:#fff;border:1px solid #e5e7eb;border-radius:6px;padding:10px;text-align:center;">
+              <div style="font-size:10px;font-weight:600;color:#6b7280;text-transform:uppercase;margin-bottom:4px;">Cash</div>
+              <div style="font-size:16px;font-weight:700;color:#111;" id="staff-mpesa-cash">10,000</div>
+            </div>
+            <div style="background:#fff;border:1px solid #e5e7eb;border-radius:6px;padding:10px;text-align:center;">
+              <div style="font-size:10px;font-weight:600;color:#6b7280;text-transform:uppercase;margin-bottom:4px;">Total</div>
+              <div style="font-size:16px;font-weight:700;color:#111;" id="staff-mpesa-total-bal">10,005</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px;margin-bottom:16px;">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button class="history-btn" onclick="goToStaffPrevDay()">← Previous Day</button>
+            <input type="date" id="staff-mpesa-date-picker" onchange="changeStaffMpesaDate()" style="padding:8px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;color:#111;"/>
+            <button class="history-btn secondary" onclick="goToStaffToday()">Today</button>
+            <div style="flex:1;text-align:center;font-size:12px;font-weight:600;color:#374151;" id="staff-mpesa-date-label"></div>
+          </div>
+        </div>
+
+        <div class="input-row"><label>Amount:</label><input type="number" id="mpesa-amount-input" placeholder="Enter amount" min="0" step="100"/></div>
+        
+        <div class="input-row"><label>Code:</label><input type="text" id="mpesa-code-input" placeholder="Enter transaction code (optional)"/></div>
+
+        <div style="display:flex;gap:10px;margin-bottom:12px;">
+          <button class="record-btn" onclick="recordMpesaTransaction('deposit')" style="background:#4caf50;flex:1;">💰 Deposit</button>
+          <button class="record-btn" onclick="recordMpesaTransaction('withdraw')" style="background:#2196f3;flex:1;">💸 Withdrawal</button>
+        </div>
+
+        <div id="mpesa-status-message" class="status-message"></div>
+
+        <table class="sales-table">
+          <thead><tr><th>#</th><th>Date & Time</th><th>Staff</th><th>Type</th><th>Code</th><th>Amount</th><th>Float</th><th>Cash</th></tr></thead>
+          <tbody id="log-mpesa"><tr><td colspan="8" class="empty-box">No transactions yet</td></tr></tbody>
+        </table>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-title">📊 Today's Summary</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px;">
+        <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px;text-align:center;">
+          <div style="font-size:10px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;">🖥️ Cyber</div>
+          <div style="font-size:17px;font-weight:700;color:#2563eb;" id="staff-cyber-total">KSh 0</div>
+        </div>
+        <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px;text-align:center;">
+          <div style="font-size:10px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;">⚽ FIFA</div>
+          <div style="font-size:17px;font-weight:700;color:#16a34a;" id="staff-fifa-total">KSh 0</div>
+        </div>
+        <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px;text-align:center;">
+          <div style="font-size:10px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;">🎮 GTA</div>
+          <div style="font-size:17px;font-weight:700;color:#ea580c;" id="staff-gta-total">KSh 0</div>
+        </div>
+        <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px;text-align:center;">
+          <div style="font-size:10px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;">📱 M-Pesa</div>
+          <div style="font-size:17px;font-weight:700;color:#f59e0b;" id="staff-mpesa-total">KSh 0</div>
+        </div>
+      </div>
+      <div style="background:#f9fafb;border:2px solid #111;border-radius:8px;padding:14px;text-align:center;">
+        <div style="font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:.06em;">Grand Total Today</div>
+        <div style="font-size:22px;font-weight:700;color:#111;margin-top:4px;" id="staff-grand-total">KSh 0</div>
+      </div>
+    </div>
+
+    <!-- ====== CEO SECTION ====== -->
+    <div id="CEO-section" style="display:none;">
+<div id="signup-requests"></div>
+      <div class="section-title">📊 CEO Dashboard</div>
+
+      <div class="ceo-main-tabs">
+        <button class="ceo-main-tab active" onclick="switchCEOMainTab('daily',this)">📅 Daily View</button>
+        <button class="ceo-main-tab" onclick="switchCEOMainTab('mpesa-mgmt',this)">💰 M-Pesa Mgmt</button>
+        <button class="ceo-main-tab" onclick="switchCEOMainTab('history',this)">📜 History</button>
+        <button class="ceo-main-tab" onclick="switchCEOMainTab('monthly',this)">📈 Monthly</button>
+        <button class="ceo-main-tab" onclick="switchCEOMainTab('expenses',this)">🧾 Expenses</button>
+        <button class="ceo-main-tab" onclick="switchCEOMainTab('profit',this)">💹 Profit</button>
+      </div>
+
+      <!-- M-PESA MANAGEMENT PANEL -->
+      <div class="ceo-main-panel" id="panel-mpesa-mgmt">
+        <div class="section-title">💰 M-Pesa Float & Cash Management</div>
+        
+        <div class="mpesa-dashboard">
+          <div class="mpesa-cards">
+            <div class="mpesa-card">
+              <div class="mpesa-label">Float</div>
+              <div class="mpesa-val" id="ceo-mpesa-float">5</div>
+            </div>
+            <div class="mpesa-card">
+              <div class="mpesa-label">Cash</div>
+              <div class="mpesa-val" id="ceo-mpesa-cash">10,000</div>
+            </div>
+            <div class="mpesa-card">
+              <div class="mpesa-label">Total Capital</div>
+              <div class="mpesa-val" id="ceo-mpesa-total">10,005</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ceo-adjust-section">
+          <div style="font-size:12px;font-weight:600;margin-bottom:12px;color:#111;">Adjust Float</div>
+          <div class="adjust-grid">
+            <div>
+              <label class="adjust-label">Action</label>
+              <select id="float-action" style="width:100%;padding:9px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;color:#111;font-family:inherit;background:#fff;">
+                <option value="add">Add</option>
+                <option value="remove">Remove</option>
+              </select>
+            </div>
+            <div>
+              <label class="adjust-label">Amount</label>
+              <input type="number" id="float-amount" class="adjust-input" placeholder="0" min="0" step="100"/>
+            </div>
+            <div>
+              <label class="adjust-label">&nbsp;</label>
+              <button class="adjust-btn" onclick="adjustMpesaFloat()">Update</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ceo-adjust-section">
+          <div style="font-size:12px;font-weight:600;margin-bottom:12px;color:#111;">Adjust Cash</div>
+          <div class="adjust-grid">
+            <div>
+              <label class="adjust-label">Action</label>
+              <select id="cash-action" style="width:100%;padding:9px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;color:#111;font-family:inherit;background:#fff;">
+                <option value="add">Add</option>
+                <option value="remove">Remove</option>
+              </select>
+            </div>
+            <div>
+              <label class="adjust-label">Amount</label>
+              <input type="number" id="cash-amount" class="adjust-input" placeholder="0" min="0" step="100"/>
+            </div>
+            <div>
+              <label class="adjust-label">&nbsp;</label>
+              <button class="adjust-btn" onclick="adjustMpesaCash()">Update</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TRANSACTION HISTORY PANEL -->
+      <div class="ceo-main-panel" id="panel-history">
+        <div class="section-title">📜 M-Pesa Transaction Management</div>
+        
+        <!-- Add Transaction Section -->
+        <div class="expense-form">
+          <div style="font-size:12px;font-weight:600;margin-bottom:12px;color:#111;">Add New Transaction</div>
+          <div class="expense-form-grid" style="grid-template-columns: 1fr 1fr 1fr 1fr auto;">
+            <div>
+              <label class="exp-label">Type</label>
+              <select id="add-trx-type" style="width:100%;padding:9px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;color:#111;font-family:inherit;background:#fff;">
+                <option value="deposit">Deposit</option>
+                <option value="withdraw">Withdrawal</option>
+              </select>
+            </div>
+            <div>
+              <label class="exp-label">Amount</label>
+              <input type="number" id="add-trx-amount" class="exp-input" placeholder="0" min="0"/>
+            </div>
+            <div>
+              <label class="exp-label">Staff</label>
+              <select id="add-trx-staff" style="width:100%;padding:9px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;color:#111;font-family:inherit;background:#fff;">
+                <option value="Winnie">Winnie</option>
+                <option value="TJ">TJ</option>
+              </select>
+            </div>
+            <div>
+              <label class="exp-label">Code</label>
+              <input type="text" id="add-trx-code" class="exp-input" placeholder="Optional"/>
+            </div>
+            <div>
+              <label class="exp-label">&nbsp;</label>
+              <button class="add-exp-btn" onclick="addMpesaTransaction()">+ Add</button>
+            </div>
+          </div>
+        </div>
+        
+        <div class="history-section">
+          <div style="font-size:12px;font-weight:600;margin-bottom:12px;color:#111;">View Transactions</div>
+          <div class="history-controls">
+            <button class="history-btn" onclick="loadHistory('today')">Today</button>
+            <button class="history-btn" onclick="loadHistory('yesterday')">Yesterday</button>
+            <button class="history-btn" onclick="loadHistory('week')">Last 7 Days</button>
+            <button class="history-btn" onclick="loadHistory('month')">Last 30 Days</button>
+            <button class="history-btn" onclick="loadHistory('custom')">Custom Date</button>
+          </div>
+          <div id="custom-date-picker" style="display:none;margin-bottom:12px;">
+            <input type="date" id="history-custom-date" style="padding:8px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;color:#111;"/>
+            <button class="history-btn" onclick="loadHistory('custom')">Load</button>
+          </div>
+        </div>
+
+        <div class="monthly-section">
+          <div class="monthly-label">📋 Transaction Details</div>
+          <table class="history-table">
+            <thead><tr><th>#</th><th>Date & Time</th><th>Staff</th><th>Type</th><th>Code</th><th>Amount</th><th>Float</th><th>Cash</th><th>Actions</th></tr></thead>
+            <tbody id="history-table-body"><tr><td colspan="9" class="empty-box">No transactions</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- DAILY VIEW PANEL -->
+      <div class="ceo-main-panel active" id="panel-daily">
+        <div class="section-title">Select Date</div>
+        <div class="date-section">
+          <div class="date-label">Choose Date:</div>
+          <div class="date-controls">
+            <button class="date-btn secondary" onclick="gotoPrevDay()">← Previous</button>
+            <input type="date" id="date-picker" class="date-input" onchange="changeViewDate()"/>
+            <button class="date-btn secondary" onclick="goToToday()">Today</button>
+            <button class="date-btn" onclick="goToNextDay()">Next →</button>
+          </div>
+          <div class="view-date-label" id="ceo-date-label"></div>
+        </div>
+        <div class="divider"></div>
+        <div class="staff-grid">
+          <!-- WINNIE -->
+          <div class="staff-card">
+            <div class="staff-name">👩‍💼 Winnie</div>
+            <div class="ceo-cat-tabs">
+              <button class="ceo-tab active" onclick="switchCEOTab('winnie','Cyber',this)">🖥️</button>
+              <button class="ceo-tab" onclick="switchCEOTab('winnie','FIFA',this)">⚽</button>
+              <button class="ceo-tab" onclick="switchCEOTab('winnie','GTA',this)">🎮</button>
+              <button class="ceo-tab" onclick="switchCEOTab('winnie','MPesa',this)">📱</button>
+            </div>
+            <div class="ceo-tab-panel active" id="ceo-winnie-Cyber">
+              <table class="sales-table" style="font-size:11px;"><thead><tr><th>Cash</th><th>Till</th><th>Total</th><th>Time</th><th></th></tr></thead>
+              <tbody id="ceo-winnie-Cyber-log"><tr><td colspan="5" class="empty-box">No records</td></tr></tbody></table>
+              <div class="amount-row"><span class="amount-label">Cash:</span><span class="amount-val cash" id="ceo-winnie-Cyber-cash">KSh 0</span></div>
+              <div class="amount-row"><span class="amount-label">Till:</span><span class="amount-val till" id="ceo-winnie-Cyber-till">KSh 0</span></div>
+            </div>
+            <div class="ceo-tab-panel" id="ceo-winnie-FIFA">
+              <table class="sales-table" style="font-size:11px;"><thead><tr><th>Cash</th><th>Till</th><th>Total</th><th>Time</th><th></th></tr></thead>
+              <tbody id="ceo-winnie-FIFA-log"><tr><td colspan="5" class="empty-box">No records</td></tr></tbody></table>
+              <div class="amount-row"><span class="amount-label">Cash:</span><span class="amount-val cash" id="ceo-winnie-FIFA-cash">KSh 0</span></div>
+              <div class="amount-row"><span class="amount-label">Till:</span><span class="amount-val till" id="ceo-winnie-FIFA-till">KSh 0</span></div>
+            </div>
+            <div class="ceo-tab-panel" id="ceo-winnie-GTA">
+              <table class="sales-table" style="font-size:11px;"><thead><tr><th>Cash</th><th>Till</th><th>Total</th><th>Time</th><th></th></tr></thead>
+              <tbody id="ceo-winnie-GTA-log"><tr><td colspan="5" class="empty-box">No records</td></tr></tbody></table>
+              <div class="amount-row"><span class="amount-label">Cash:</span><span class="amount-val cash" id="ceo-winnie-GTA-cash">KSh 0</span></div>
+              <div class="amount-row"><span class="amount-label">Till:</span><span class="amount-val till" id="ceo-winnie-GTA-till">KSh 0</span></div>
+            </div>
+            <div class="ceo-tab-panel" id="ceo-winnie-MPesa">
+              <table class="sales-table" style="font-size:11px;"><thead><tr><th>Type</th><th>Amount</th><th>Float</th><th>Time</th><th></th></tr></thead>
+              <tbody id="ceo-winnie-MPesa-log"><tr><td colspan="5" class="empty-box">No records</td></tr></tbody></table>
+              <div class="amount-row"><span class="amount-label">Total:</span><span class="amount-val till" id="ceo-winnie-MPesa-total">KSh 0</span></div>
+            </div>
+            <div class="staff-cat-totals">
+              <div class="sct-box cyber"><div class="sct-label">Cyber</div><div class="sct-val" id="ceo-winnie-cyber-t">KSh 0</div></div>
+              <div class="sct-box fifa"><div class="sct-label">FIFA</div><div class="sct-val" id="ceo-winnie-fifa-t">KSh 0</div></div>
+              <div class="sct-box gta"><div class="sct-label">GTA</div><div class="sct-val" id="ceo-winnie-gta-t">KSh 0</div></div>
+            </div>
+            <div class="staff-grand-row"><span>Winnie Total:</span><span class="sgr-val" id="ceo-winnie-grand">KSh 0</span></div>
+            <div class="comment-box" id="winnie-comment"></div>
+            <div class="commission-row not-earned" id="ceo-winnie-commission">No commission yet</div>
+            <div class="cumulative-comm" id="ceo-winnie-cumulative"></div>
+          </div>
+
+          <!-- TJ -->
+          <div class="staff-card">
+            <div class="staff-name">👨‍💼 TJ</div>
+            <div class="ceo-cat-tabs">
+              <button class="ceo-tab active" onclick="switchCEOTab('tj','Cyber',this)">🖥️</button>
+              <button class="ceo-tab" onclick="switchCEOTab('tj','FIFA',this)">⚽</button>
+              <button class="ceo-tab" onclick="switchCEOTab('tj','GTA',this)">🎮</button>
+              <button class="ceo-tab" onclick="switchCEOTab('tj','MPesa',this)">📱</button>
+            </div>
+            <div class="ceo-tab-panel active" id="ceo-tj-Cyber">
+              <table class="sales-table" style="font-size:11px;"><thead><tr><th>Cash</th><th>Till</th><th>Total</th><th>Time</th><th></th></tr></thead>
+              <tbody id="ceo-tj-Cyber-log"><tr><td colspan="5" class="empty-box">No records</td></tr></tbody></table>
+              <div class="amount-row"><span class="amount-label">Cash:</span><span class="amount-val cash" id="ceo-tj-Cyber-cash">KSh 0</span></div>
+              <div class="amount-row"><span class="amount-label">Till:</span><span class="amount-val till" id="ceo-tj-Cyber-till">KSh 0</span></div>
+            </div>
+            <div class="ceo-tab-panel" id="ceo-tj-FIFA">
+              <table class="sales-table" style="font-size:11px;"><thead><tr><th>Cash</th><th>Till</th><th>Total</th><th>Time</th><th></th></tr></thead>
+              <tbody id="ceo-tj-FIFA-log"><tr><td colspan="5" class="empty-box">No records</td></tr></tbody></table>
+              <div class="amount-row"><span class="amount-label">Cash:</span><span class="amount-val cash" id="ceo-tj-FIFA-cash">KSh 0</span></div>
+              <div class="amount-row"><span class="amount-label">Till:</span><span class="amount-val till" id="ceo-tj-FIFA-till">KSh 0</span></div>
+            </div>
+            <div class="ceo-tab-panel" id="ceo-tj-GTA">
+              <table class="sales-table" style="font-size:11px;"><thead><tr><th>Cash</th><th>Till</th><th>Total</th><th>Time</th><th></th></tr></thead>
+              <tbody id="ceo-tj-GTA-log"><tr><td colspan="5" class="empty-box">No records</td></tr></tbody></table>
+              <div class="amount-row"><span class="amount-label">Cash:</span><span class="amount-val cash" id="ceo-tj-GTA-cash">KSh 0</span></div>
+              <div class="amount-row"><span class="amount-label">Till:</span><span class="amount-val till" id="ceo-tj-GTA-till">KSh 0</span></div>
+            </div>
+            <div class="ceo-tab-panel" id="ceo-tj-MPesa">
+              <table class="sales-table" style="font-size:11px;"><thead><tr><th>Type</th><th>Amount</th><th>Float</th><th>Time</th><th></th></tr></thead>
+              <tbody id="ceo-tj-MPesa-log"><tr><td colspan="5" class="empty-box">No records</td></tr></tbody></table>
+              <div class="amount-row"><span class="amount-label">Total:</span><span class="amount-val till" id="ceo-tj-MPesa-total">KSh 0</span></div>
+            </div>
+            <div class="staff-cat-totals">
+              <div class="sct-box cyber"><div class="sct-label">Cyber</div><div class="sct-val" id="ceo-tj-cyber-t">KSh 0</div></div>
+              <div class="sct-box fifa"><div class="sct-label">FIFA</div><div class="sct-val" id="ceo-tj-fifa-t">KSh 0</div></div>
+              <div class="sct-box gta"><div class="sct-label">GTA</div><div class="sct-val" id="ceo-tj-gta-t">KSh 0</div></div>
+            </div>
+            <div class="staff-grand-row"><span>TJ Total:</span><span class="sgr-val" id="ceo-tj-grand">KSh 0</span></div>
+            <div class="comment-box" id="tj-comment"></div>
+            <div class="commission-row not-earned" id="ceo-tj-commission">No commission yet</div>
+            <div class="cumulative-comm" id="ceo-tj-cumulative"></div>
+          </div>
+        </div>
+
+        <div class="grand-total-box">
+          <div class="grand-label">Grand Total — All Staff</div>
+          <div class="grand-val">KSh <span id="grand-total">0</span></div>
+        </div>
+      </div>
+
+      <!-- MONTHLY SALES PANEL -->
+      <div class="ceo-main-panel" id="panel-monthly">
+        <div class="section-title">📈 Monthly Sales Report</div>
+        <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
+          <label style="font-size:12px;font-weight:600;color:#374151;">Select Month & Year:</label>
+          <input type="month" id="month-picker" onchange="changeMonthView()" style="padding:7px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;color:#111;"/>
+        </div>
+
+        <div class="monthly-section">
+          <div class="monthly-label">👩‍💼 Winnie - Monthly Sales</div>
+          <table class="monthly-table">
+            <thead><tr><th>Date</th><th>💵 Cash</th><th>📲 Till</th><th>📱 M-Pesa</th><th>Total</th></tr></thead>
+            <tbody id="winnie-monthly-table"><tr class="no-data"><td colspan="5">Loading...</td></tr></tbody>
+          </table>
+        </div>
+
+        <div class="monthly-section">
+          <div class="monthly-label">👨‍💼 TJ - Monthly Sales</div>
+          <table class="monthly-table">
+            <thead><tr><th>Date</th><th>💵 Cash</th><th>📲 Till</th><th>📱 M-Pesa</th><th>Total</th></tr></thead>
+            <tbody id="tj-monthly-table"><tr class="no-data"><td colspan="5">Loading...</td></tr></tbody>
+          </table>
+        </div>
+
+        <div class="monthly-section">
+          <div class="monthly-label">🏆 Combined Monthly Totals</div>
+          <table class="monthly-table">
+            <thead><tr><th>Date</th><th>💵 Cash</th><th>📲 Till</th><th>📱 M-Pesa</th><th>Total</th></tr></thead>
+            <tbody id="combined-monthly-table"><tr class="no-data"><td colspan="5">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- EXPENSES PANEL -->
+      <div class="ceo-main-panel" id="panel-expenses">
+        <div class="section-title">🧾 Record Expenses</div>
+
+        <div class="expense-form">
+          <div class="expense-form-grid">
+            <div>
+              <label class="exp-label">Date</label>
+              <input type="date" id="exp-date" class="exp-input"/>
+            </div>
+            <div>
+              <label class="exp-label">Description</label>
+              <input type="text" id="exp-desc" class="exp-input" placeholder="e.g. Electricity bill"/>
+            </div>
+            <div>
+              <label class="exp-label">Amount (KSh)</label>
+              <input type="number" id="exp-amount" class="exp-input" placeholder="0" min="0"/>
+            </div>
+            <div>
+              <label class="exp-label">&nbsp;</label>
+              <button class="add-exp-btn" onclick="recordExpense()">+ Add</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+          <label style="font-size:12px;font-weight:600;color:#374151;">View Month:</label>
+          <input type="month" id="exp-month-picker" onchange="renderExpensesTable()" style="padding:7px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;color:#111;"/>
+        </div>
+
+        <div class="monthly-section">
+          <div class="monthly-label">📋 Expenses This Month</div>
+          <table class="exp-table">
+            <thead><tr><th>Date</th><th>Description</th><th>Amount</th><th></th></tr></thead>
+            <tbody id="expenses-table-body"><tr><td colspan="4" class="empty-box">No expenses recorded</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PROFIT PANEL -->
+      <div class="ceo-main-panel" id="panel-profit">
+        <div class="section-title">💹 Profit Summary</div>
+
+        <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
+          <label style="font-size:12px;font-weight:600;color:#374151;">Select Month:</label>
+          <input type="month" id="profit-month-picker" onchange="renderProfitDash()" style="padding:7px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;color:#111;"/>
+        </div>
+
+        <div class="profit-grid">
+          <div class="profit-card sales">
+            <div class="pc-label s">Total Sales</div>
+            <div class="pc-val s" id="profit-sales-val">KSh 0</div>
+          </div>
+          <div class="profit-card expenses">
+            <div class="pc-label e">Total Expenses</div>
+            <div class="pc-val e" id="profit-exp-val">KSh 0</div>
+          </div>
+          <div class="profit-card profit zero" id="profit-card">
+            <div class="pc-label p" id="profit-card-label">Net Profit</div>
+            <div class="pc-val zer" id="profit-net-val">KSh 0</div>
+          </div>
+        </div>
+
+        <div class="monthly-section">
+          <div class="monthly-label">📅 Daily Breakdown</div>
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Sales</th>
+                <th>Expenses</th>
+                <th>Net</th>
+              </tr>
+            </thead>
+            <tbody id="profit-daily-body"><tr><td colspan="4" class="empty-box">No data</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /CEO-section -->
+  </div><!-- /app-body -->
+</div><!-- /app-screen -->
+
+<div class="toast" id="toast"></div>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+<script src="cyber-app.js"></script>
+</body>
+</html>

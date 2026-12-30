@@ -1,0 +1,83 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "cyber_expenses": {
+      ".read": true,
+      ".write": true
+    },
+    "cyber_sales": {
+      ".read": true,
+      ".write": true
+    },
+    "mpesa_ledger": {
+      ".read": true,
+      ".write": true
+    },
+    "mpesa_transactions": {
+      ".read": true,
+      ".write": true
+    },
+    "users": {
+      ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'CEO'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'CEO' && data.child('role').val() !== 'CEO'",
+        ".validate": "newData.child('name').isString() && (newData.child('role').val() === 'Staff' || newData.child('role').val() === 'Operations Manager')"
+      }
+    },
+    "sales": {
+      ".read": "auth != null && root.child('users').child(auth.uid).exists()",
+      "$id": {
+        ".write": "(auth != null && root.child('users').child(auth.uid).child('role').val() === 'CEO') || (auth != null && root.child('users').child(auth.uid).exists() && !data.exists() && (newData.child('employee').val() === root.child('users').child(auth.uid).child('name').val() || (newData.child('paidTo').val() === root.child('users').child(auth.uid).child('name').val() && root.child('debts').child(newData.child('debtId').val()).child('employee').val() === newData.child('employee').val() && root.child('debts').child(newData.child('debtId').val()).child('total').val() === newData.child('total').val() && !newData.parent().parent().child('debts').child(newData.child('debtId').val()).exists())))",
+        ".validate": "newData.child('qty').isNumber() && newData.child('qty').val() >= 0 && newData.child('cash').isNumber() && newData.child('cash').val() >= 0 && newData.child('till').isNumber() && newData.child('till').val() >= 0 && newData.child('total').isNumber() && newData.child('total').val() >= 0 && newData.child('total').val() === newData.child('cash').val() + newData.child('till').val()"
+      }
+    },
+    "debts": {
+      ".read": "auth != null && root.child('users').child(auth.uid).exists()",
+      "$id": {
+        ".write": "(auth != null && root.child('users').child(auth.uid).child('role').val() === 'CEO') || (auth != null && root.child('users').child(auth.uid).exists() && ((!data.exists() && newData.child('employee').val() === root.child('users').child(auth.uid).child('name').val()) || (data.exists() && !newData.exists() && (newData.parent().parent().child('sales').child($id).child('paidTo').val() === root.child('users').child(auth.uid).child('name').val() || newData.parent().parent().child('sales').child($id + '_paid').child('paidTo').val() === root.child('users').child(auth.uid).child('name').val()))))",
+        ".validate": "newData.child('qty').isNumber() && newData.child('qty').val() >= 0 && newData.child('cash').isNumber() && newData.child('cash').val() >= 0 && newData.child('till').isNumber() && newData.child('till').val() >= 0 && newData.child('total').isNumber() && newData.child('total').val() >= 0 && newData.child('total').val() > 0"
+      }
+    },
+    "inventory": {
+      ".read": "auth != null && root.child('users').child(auth.uid).exists()",
+      ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'CEO'",
+      "filled": {
+        "$c": {
+          ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'CEO' || (auth != null && root.child('users').child(auth.uid).exists() && newData.isNumber() && newData.val() >= 0 && newData.val() <= data.val())"
+        }
+      },
+      "empty": {
+        "$c": {
+          ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'CEO' || (auth != null && root.child('users').child(auth.uid).exists() && newData.isNumber() && (!data.exists() || newData.val() >= data.val()))"
+        }
+      },
+      "burners": {
+        ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'CEO' || (auth != null && root.child('users').child(auth.uid).exists() && newData.isNumber() && newData.val() >= 0 && newData.val() <= data.val())"
+      },
+      "burners500": {
+        ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'CEO' || (auth != null && root.child('users').child(auth.uid).exists() && newData.isNumber() && newData.val() >= 0 && newData.val() <= data.val())"
+      },
+      "grills": {
+        ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'CEO' || (auth != null && root.child('users').child(auth.uid).exists() && newData.isNumber() && newData.val() >= 0 && newData.val() <= data.val())"
+      }
+    },
+    "expenses": {
+      ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'CEO'",
+      ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'CEO'"
+    },
+    "costPrices": {
+      ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'CEO'",
+      ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'CEO'"
+    },
+    "pending": {
+      ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'CEO'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "(auth != null && root.child('users').child(auth.uid).child('role').val() === 'CEO') || (auth != null && auth.uid === $uid && !data.exists() && !root.child('users').child(auth.uid).exists())",
+        ".validate": "newData.child('name').isString() && newData.child('name').val().length > 1 && newData.child('name').val().length <= 30 && (newData.child('role').val() === 'Staff' || newData.child('role').val() === 'Operations Manager') && newData.child('email').val() === auth.token.email"
+      }
+    }
+  }
+}
