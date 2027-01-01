@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ULTIMATE FLAME GAS CENTRE - Sales Portal</title>
+<link rel="stylesheet" href="gas-styles.css"/>
+</head>
+<body>
+
+<div class="firebase-err" id="firebase-err"></div>
+<div class="sync-status" id="sync-status">🔄 Syncing...</div>
+
+<!-- LOGIN -->
+<div id="login-screen" class="screen active">
+<div class="login-card">
+<div class="login-logo">
+<div class="flame">🔥</div>
+<h1>ULTIMATE FLAME GAS CENTRE</h1>
+<p>Sales Portal</p>
+</div>
+<div id="signup-fields" style="display:none;">
+<div class="form-group"><label for="signup-name">Username</label><input type="text" id="signup-name" maxlength="30"/></div>
+<div class="form-group"><label for="signup-role">Role</label><select id="signup-role"><option>Staff</option><option>Operations Manager</option></select></div>
+</div>
+<div class="form-group">
+<label for="login-email">Email</label>
+<input type="email" id="login-email" placeholder="you@example.com" autocomplete="username"/>
+</div>
+<div class="form-group">
+<label>Password</label>
+<input type="password" id="login-pass" autocomplete="current-password" placeholder="Enter password" onkeydown="if(event.key==='Enter')submitLogin()"/>
+</div>
+<button class="login-btn" id="login-btn" onclick="submitLogin()">Sign In</button>
+<div class="login-err" id="login-err" role="status"></div>
+<button type="button" id="forgot-link" onclick="forgotPassword()" style="display:block;margin:8px auto;background:none;border:none;color:#a5a5af;cursor:pointer;">Forgot password?</button>
+<button type="button" id="mode-link" onclick="toggleSignup()" style="display:block;margin:8px auto;background:none;border:none;color:#fad901;cursor:pointer;">Create an account</button>
+</div>
+</div>
+
+<!-- APP -->
+<div id="app-screen" class="screen">
+<div class="app-bar">
+<div class="app-bar-left">
+<div class="av" id="av-initials">AL</div>
+<div class="user-info">
+<div class="uname" id="bar-name">Alice</div>
+<div class="urole" id="bar-role">Employee</div>
+<div class="udate" id="bar-date"></div>
+</div>
+</div>
+<button class="logout-btn" onclick="doLogout()">Sign out</button>
+</div>
+
+<div class="sub-tabs" id="emp-tabs">
+<button class="stab active" onclick="setTab('Refill',this)">🔄 Refill</button>
+<button class="stab" onclick="setTab('Outrights',this)">📦 Outrights</button>
+<button class="stab" onclick="setTab('Full Set',this)">⚙️ Full Set</button>
+
+<select id="tab-dropdown" style="margin-left:auto;padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;background:#fff;" onchange="setTabFromDropdown(this.value)">
+<option value="">📋 Select Tab...</option>
+<option value="Refill">🔄 Refill</option>
+<option value="Outrights">📦 Outrights</option>
+<option value="Full Set">⚙️ Full Set</option>
+</select>
+</div>
+
+<div class="app-body">
+<!-- CEO SECTION -->
+<div id="CEO-section" style="display:none;">
+<div id="signup-requests"></div>
+
+<!-- CEO MAIN TABS -->
+<div class="ceo-main-tabs">
+<button class="ceo-main-tab active" onclick="setCeoMainTab('daily',this)">📅 Daily View</button>
+<button class="ceo-main-tab" onclick="setCeoMainTab('monthly',this)">📈 Monthly Sales</button>
+<button class="ceo-main-tab" onclick="setCeoMainTab('expenses',this)">💸 Expenses &amp; Profit</button>
+</div>
+
+<!-- TAB 1: DAILY VIEW -->
+<div id="ceo-daily-view">
+<div class="CEO-totals">
+<div class="ot-card"><div class="ot-label">Outrights</div><div class="ot-val" id="ot-outrights">KSh 0</div></div>
+<div class="ot-card"><div class="ot-label">Full Set</div><div class="ot-val" id="ot-fullset">KSh 0</div></div>
+<div class="ot-card"><div class="ot-label">Refill</div><div class="ot-val" id="ot-refill">KSh 0</div></div>
+</div>
+<div class="grand-box">
+<span class="gl">Grand total — all sales</span>
+<span class="gv" id="grand-total">KSh 0</span>
+</div>
+
+<!-- CEO DROPDOWN NAV -->
+<div class="ceo-nav">
+<span class="ceo-nav-label">📋 Jump to section:</span>
+<select class="ceo-dropdown" onchange="showCeoPanel(this.value)">
+<option value="">— Select a section —</option>
+<option value="record-sale">🛒 Record a Sale</option>
+<option value="sales-overview">📊 Sales Overview</option>
+<option value="profit-analysis">💰 Daily Profit Analysis</option>
+<option value="commission">💼 Staff Commission</option>
+<option value="inventory">📦 Live Inventory</option>
+<option value="section-a">🔄 Section A — Add Refills</option>
+<option value="section-b">📥 Section B — Add Outrights</option>
+<option value="section-c">📦 Section C — Add Empty Cylinders</option>
+<option value="section-d">🔥 Section D — Burners &amp; Grills</option>
+</select>
+</div>
+
+<!-- DATE PICKER -->
+<div class="date-picker-section">
+<div class="date-picker-label">📅 Select Date to View Sales:</div>
+<div class="date-controls">
+<button class="date-btn secondary" onclick="gotoPrevDay()">← Previous</button>
+<input type="date" id="date-picker" class="date-input" onchange="changeViewDate()"/>
+<button class="date-btn secondary" onclick="goToToday()">Today</button>
+<button class="date-btn" onclick="goToNextDay()">Next →</button>
+</div>
+</div>
+
+<!-- CASH / TILL SUMMARY -->
+<div class="cash-till-summary">
+<div class="cts-card"><div class="cts-label">💵 Cash Total</div><div class="cts-val cash" id="cash-total">KSh 0</div></div>
+<div class="cts-card"><div class="cts-label">📲 Till Total</div><div class="cts-val till" id="till-total">KSh 0</div></div>
+<div class="cts-card"><div class="cts-label">📊 Daily Total</div><div class="cts-val total" id="daily-total">KSh 0</div></div>
+</div>
+
+<!-- SALES TABLE -->
+<div class="sales-table-section">
+<table class="sales-table">
+<thead>
+<tr>
+<th>Employee</th>
+<th>Product</th>
+<th>Qty</th>
+<th>Type</th>
+<th style="color:#16a34a;">💵 Cash</th>
+<th style="color:#2563eb;">📲 Till</th>
+<th>Total</th>
+<th>Time</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="sales-table-body">
+<tr><td colspan="9" class="empty-box">No sales for this date</td></tr>
+</tbody>
+</table>
+</div>
+
+<!-- PROFIT TRACKING SECTION -->
+<div class="divider"></div>
+<div class="inv-section-title">💰 Daily Profit Analysis</div>
+
+<div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px;margin-bottom:16px;">
+<div class="inv-section-title" style="margin:0 0 12px 0;">📊 Sales & Profit Breakdown</div>
+<div id="profit-breakdown" style="max-height:400px;overflow-y:auto;"></div>
+</div>
+
+<!-- INVENTORY BANNER -->
+<div class="inv-section-title">📦 Live Inventory</div>
+<div id="inventory-totals" style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px;margin-bottom:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;"></div>
+<div class="inv-banner" id="inv-banner"></div>
+<div class="divider"></div>
+
+<!-- STOCK MANAGEMENT - FOUR SECTIONS -->
+<div class="add-stock-section" id="add-stock-section">
+
+<!-- SECTION A: ADD REFILLS -->
+<div id="section-a" style="border-top:2px solid #f3f4f6;padding-top:24px;margin-bottom:24px;">
+<div class="add-stock-title">🔄 Section A: Add Refills (Empty Cylinders Returned from Factory)</div>
+<div style="font-size:11px;color:#6b7280;margin-bottom:12px;background:#f9fafb;padding:10px;border-radius:6px;border-left:3px solid #f59e0b;">
+<strong>Action:</strong> Increases <span style="color:#06ef38;font-weight:700;">Filled Cylinders</span> AND decreases <span style="color:#f59e0b;font-weight:700;">Empty Cylinders</span><br/>
+<em>Example: 7 filled + 7 empty → Refill 5 → 12 filled + 2 empty</em>
+</div>
+<div class="stock-grid" id="stock-grid-refills"></div>
+</div>
+
+<!-- SECTION B: ADD OUTRIGHTS -->
+<div id="section-b" style="border-top:2px solid #f3f4f6;padding-top:24px;margin-bottom:24px;">
+<div class="add-stock-title">📥 Section B: Add Outrights (New Cylinders from Factory)</div>
+<div style="font-size:11px;color:#6b7280;margin-bottom:12px;background:#f9fafb;padding:10px;border-radius:6px;border-left:3px solid #16a34a;">
+<strong>Action:</strong> Increases <span style="color:#16a34a;font-weight:700;">Filled Cylinders</span> only
+</div>
+<div class="stock-grid" id="stock-grid-outrights"></div>
+</div>
+
+<!-- SECTION C: ADD EMPTY CYLINDERS -->
+<div id="section-c" style="border-top:2px solid #f3f4f6;padding-top:24px;margin-bottom:24px;">
+<div class="add-stock-title">📦 Section C: Add Empty Cylinders (Stock Purchase)</div>
+<div style="font-size:11px;color:#6b7280;margin-bottom:12px;background:#f9fafb;padding:10px;border-radius:6px;border-left:3px solid #6366f1;">
+<strong>Action:</strong> Increases <span style="color:#f59e0b;font-weight:700;">Empty Cylinders</span> only
+</div>
+<div class="stock-grid" id="stock-grid-empties"></div>
+</div>
+
+<!-- SECTION D: BURNERS & GRILLS -->
+<div id="section-d" style="border-top:2px solid #f3f4f6;padding-top:24px;margin-bottom:24px;">
+<div class="add-stock-title">🔥 Section D: Burners &amp; Grills</div>
+<div style="font-size:11px;color:#6b7280;margin-bottom:12px;background:#f9fafb;padding:10px;border-radius:6px;border-left:3px solid #ec4899;">
+<strong>Action:</strong> Increases <span style="color:#ec4899;font-weight:700;">Burner 120</span>, <span style="color:#ec4899;font-weight:700;">Burner 500</span> or <span style="color:#ec4899;font-weight:700;">Grill</span> stock only
+</div>
+<div class="stock-grid" id="stock-grid-accessories"></div>
+</div>
+
+<!-- COMMISSION TRACKING -->
+<div class="inv-section-title" id="commission">💼 Staff Commission Tracking</div>
+<div id="commission-tracking" style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px;margin-bottom:16px;"></div>
+
+<!-- COST PRICES -->
+<div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px;margin-bottom:16px;">
+<div class="inv-section-title" style="margin:0 0 12px 0;">📝 Cost Prices (Edit)</div>
+<div id="cost-prices-grid"></div>
+</div>
+
+</div>
+</div>
+<!-- end #ceo-daily-view -->
+
+<!-- TAB 2: MONTHLY SALES -->
+<div id="ceo-monthly-sales" style="display:none;">
+<div class="date-picker-section">
+<div class="date-picker-label">📅 Select Month to View:</div>
+<div class="date-controls">
+<button class="date-btn secondary" onclick="gotoPrevMonth()">← Previous</button>
+<input type="month" id="month-picker" class="date-input" onchange="changeMonthView()"/>
+<button class="date-btn secondary" onclick="goToThisMonth()">This Month</button>
+<button class="date-btn" onclick="gotoNextMonth()">Next →</button>
+</div>
+</div>
+<div id="monthly-sales-content"></div>
+</div>
+
+<!-- TAB 3: EXPENSES & PROFIT -->
+<div id="ceo-expenses-profit" style="display:none;">
+<div class="date-picker-section">
+<div class="date-picker-label">📅 Select Month:</div>
+<div class="date-controls">
+<button class="date-btn secondary" onclick="gotoPrevExpenseMonth()">← Previous</button>
+<input type="month" id="expense-month-picker" class="date-input" onchange="changeExpenseMonthView()"/>
+<button class="date-btn secondary" onclick="goToThisExpenseMonth()">This Month</button>
+<button class="date-btn" onclick="gotoNextExpenseMonth()">Next →</button>
+</div>
+</div>
+
+<div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px;margin-bottom:16px;">
+<div class="inv-section-title" style="margin:0 0 12px 0;">➕ Add Expense</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
+<div>
+<label style="display:block;font-size:11px;color:#6b7280;margin-bottom:4px;font-weight:600;">Category</label>
+<select id="exp-category" style="padding:9px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;">
+<option>Fuel</option>
+<option>Repairs</option>
+<option>Transport</option>
+<option>Salaries</option>
+<option>Rent</option>
+<option>Utilities</option>
+<option>Other</option>
+</select>
+</div>
+<div style="flex:1;min-width:140px;">
+<label style="display:block;font-size:11px;color:#6b7280;margin-bottom:4px;font-weight:600;">Description</label>
+<input type="text" id="exp-desc" placeholder="e.g. Diesel for delivery van" style="width:100%;padding:9px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;"/>
+</div>
+<div>
+<label style="display:block;font-size:11px;color:#6b7280;margin-bottom:4px;font-weight:600;">Amount (KSh)</label>
+<input type="number" id="exp-amount" placeholder="0" min="0" step="50" style="width:120px;padding:9px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;"/>
+</div>
+<div>
+<label style="display:block;font-size:11px;color:#6b7280;margin-bottom:4px;font-weight:600;">Date</label>
+<input type="date" id="exp-date" style="padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;"/>
+</div>
+<button class="date-btn" onclick="addExpense()">✓ Add Expense</button>
+</div>
+</div>
+
+<div class="inv-section-title">💸 Expenses This Month</div>
+<div id="expenses-list" style="margin-bottom:16px;"></div>
+
+<div id="net-profit-summary"></div>
+</div>
+
+</div>
+
+<!-- SALES LOG -->
+<div class="log-header">
+<div class="log-title">Sales log — all staff today</div>
+</div>
+<div id="sales-log"></div>
+
+<!-- EMPLOYEE SECTION -->
+<div id="employee-section">
+<div id="debts-list"></div>
+<div class="grid-label" id="grid-label">Select cylinder — Outrights</div>
+<div id="deduct-hint"></div>
+<div class="prod-grid" id="prod-grid"></div>
+
+<div class="sale-panel" id="sale-panel" style="display:none;">
+<div class="sale-panel-title" id="sale-panel-title"></div>
+
+<div style="font-size:12px;color:#6b7280;margin-bottom:8px;font-weight:500;">Quantity</div>
+<div class="qty-row">
+<div class="qty-ctrl">
+<button class="qbtn" id="qty-minus" onclick="changeQty(-1)">−</button>
+<span class="qval" id="qty-val">1</span>
+<button class="qbtn" id="qty-plus" onclick="changeQty(1)">+</button>
+</div>
+<div class="line-total">Unit Price: <span id="unit-price">KSh 0</span></div>
+</div>
+
+<label style="display:flex;align-items:center;gap:8px;margin:12px 0;padding:10px;border:1px solid #fcd34d;background:#fffbeb;border-radius:6px;font-size:13px;font-weight:600;color:#92400e;cursor:pointer;">
+<input type="checkbox" id="sale-debit" onchange="toggleDebit()"/> Sell on debit (client pays later)
+</label>
+<div style="font-size:12px;color:#6b7280;margin-bottom:8px;font-weight:500;margin-top:12px;">Payment Details (manually enter)</div>
+<div style="display:flex;gap:10px;margin-bottom:12px;">
+<div style="flex:1;">
+<label style="display:block;font-size:11px;color:#6b7280;margin-bottom:4px;font-weight:600;">💵 Cash Amount</label>
+<input type="number" id="sale-cash" placeholder="0" min="0" step="100" oninput="updateTotalAmount()" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:6px;"/>
+</div>
+<div style="flex:1;">
+<label style="display:block;font-size:11px;color:#6b7280;margin-bottom:4px;font-weight:600;">📲 Till Amount</label>
+<input type="number" id="sale-till" placeholder="0" min="0" step="100" oninput="updateTotalAmount()" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:6px;"/>
+</div>
+</div>
+
+<div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:10px;margin-bottom:12px;text-align:center;">
+<div style="font-size:11px;color:#6b7280;" id="total-label">Total Amount</div>
+<div style="font-size:18px;font-weight:700;color:#111;">KSh <span id="total-amount">0</span></div>
+</div>
+
+
+<div id="debit-fields" style="display:none;margin-bottom:12px;">
+<input type="text" id="debit-client" placeholder="Client name" aria-label="Client name" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:6px;margin-bottom:8px;"/>
+<input type="tel" id="debit-phone" placeholder="Phone number (optional)" aria-label="Phone number" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:6px;margin-bottom:8px;"/>
+<label for="debit-amount" style="display:block;font-size:11px;color:#6b7280;margin-bottom:4px;font-weight:600;">Amount owed (KSh)</label>
+<input type="number" id="debit-amount" min="0" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:6px;"/>
+</div>
+<button class="record-btn" id="record-btn" onclick="recordSale()">✓ Record Sale</button>
+</div>
+</div>
+</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- FOOTER -->
+<a href="index.html" class="staff-btn-float">
+<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+<circle cx="12" cy="7" r="4"/>
+</svg>
+🏠 ← Home Page
+</a>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+<script src="gas-app.js"></script>
+<script src="locations.js"></script>
+</body>
+</html>
